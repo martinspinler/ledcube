@@ -8,6 +8,7 @@ LED cube firmware and a Python library controlling it over a serial line.
 | `ledcube/` | Python library |
 | `examples/sequences/` | animations played by the firmware |
 | `examples/snake/` | 3D snake game |
+| `examples/dodge/` | game with falling obstacles |
 
 ## Firmware
 
@@ -60,6 +61,16 @@ python -m examples.snake --flash off     # steady body
 
 Without the cube it is played in 2D in the terminal (at least 80×24 characters).
 The table of the best players is lost at the end of the program.
+
+### Dodge
+
+```sh
+python -m examples.dodge
+```
+
+Dodge the obstacles falling to the bottom layer, the game gets faster over time.
+There is always a way through.
+Without the cube the layers are drawn in the terminal.
 
 ## Library
 
