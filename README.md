@@ -1,0 +1,142 @@
+# 5×5×5 LED cube
+
+Firmware for an LED cube controlled over a serial line.
+
+| Path | Content |
+|---|---|
+| `arduino/ledcube/` | firmware |
+
+## Firmware
+
+The cube runs on Seeed Studio (Seeeduino) XIAO RP2040. The board and the core
+version are defined in `arduino/ledcube/sketch.yaml`, only `arduino-cli` is needed:
+
+```sh
+arduino-cli compile arduino/ledcube                            # build only
+arduino-cli compile --upload -p /dev/ttyACM0 arduino/ledcube   # build and upload
+```
+
+The first build downloads the RP2040 core (about 430 MB). Use `arduino-cli board list`
+to find the real port. Quit all programs using the cube before the upload.
+
+If the board does not appear as a port, hold the B (BOOT) button and shortly press
+R (RESET). The board connects as a disk, copy the `ledcube.ino.uf2` file to it. The file
+is created by `arduino-cli compile --output-dir build arduino/ledcube`.
+
+## Serial protocol
+
+This is for those who want to control the cube without the library. The line runs at
+115200 Bd, single bytes are sent and all bytes below are hexadecimal.
+
+The value of a byte determines its meaning:
+
+| Byte | Meaning | Following bytes |
+|---|---|---|
+| `00`–`7C` | set the LED with this number to the remembered value | – |
+| `7D` | start a sequence | 3 |
+| `7E` | prepare a step of a sequence | 6 |
+| `7F` | begin communication | – |
+| `80`–`FF` | remember value 0–127 (the byte minus `80`) | – |
+
+### Beginning of communication
+
+```
+computer → 7F
+cube     → 7F 05
+```
+
+The cube turns off all LEDs and responds with its size (5). Send `7F` repeatedly until
+it responds, the cube may need a while to start. Running sequences are not stopped.
+
+### Setting an LED
+
+Send the value first, then the LED number. The cube does not respond.
+
+```
+A0 58           LED number 58 to brightness 20 (about 30 %)
+A0 58 59 5A     the same brightness for three LEDs, the value is sent only once
+80 58           turn off LED number 58
+```
+
+**Value** (decimal):
+
+| Value | Byte sent | Meaning |
+|---|---|---|
+| 0 | `80` | off |
+| 1–111 | `81`–`EF` | brightness, 111 is the maximum |
+| 112–127 | `F0`–`FF` | LED is driven by sequence 0–15 |
+
+**LED number** is computed from coordinates 0–4:
+
+```
+number = (4 - x) + 5 * (4 - y) + 25 * z
+```
+
+LED at x=1, y=2, z=3 has number 3 + 10 + 75 = 88, which is `58`.
+
+### Sequences
+
+A sequence is a program with 8 steps, which changes brightness over time. The cube has 16
+of them and plays them on its own. There are three things to do:
+
+1. prepare the steps (`7E`),
+2. start the sequence (`7D`),
+3. assign LEDs to it (value `F0`–`FF`, see above).
+
+#### Preparing a step: `7E`
+
+```
+7E  sequence  step  value(2 bytes)  command+time(2 bytes)      response: 7E
+```
+
+- `sequence` is 0–15, `step` is 0–7.
+- `value` is sent with the high byte first. Its meaning depends on the command.
+- `command+time` is the sum of the command code and the time in ms (3FFF at most,
+  which is 16383), also with the high byte first.
+
+| Command | Code | Meaning |
+|---|---|---|
+| `GOTO` | `0000` | wait for the given time and continue with step number `value` |
+| `SET` | `4000` | set brightness to `value` and keep it for the given time |
+| `INC` | `8000` | add `value` to brightness every ms for the given time |
+| `DEC` | `C000` | subtract `value` from brightness every ms for the given time |
+
+Brightness in a sequence has a finer scale than a single LED: 0 is dark and E000 is full
+brightness. `INC` and `DEC` stop at the end of the range.
+
+Preparing does not change the sequence which is currently running.
+
+#### Start: `7D`
+
+```
+7D  commit  sequence  step      response: 7D, then 20 + number of each started sequence
+```
+
+- `step` is the step to start from, usually 0.
+- `commit` = 1 starts this sequence and all postponed ones at exactly the same time.
+- `commit` = 0 only postpones the start. The cube responds with `7D` only.
+
+#### Complete example
+
+LED number 58 will light up for 800 ms and fade out for 800 ms in a loop (800 = `0320`):
+
+```
+7E 00 00 00 00 40 00     step 0: SET, brightness 0, time 0
+7E 00 01 00 40 83 20     step 1: INC by 0040 every ms, 800 ms
+7E 00 02 00 40 C3 20     step 2: DEC by 0040 every ms, 800 ms
+7E 00 03 00 01 00 00     step 3: GOTO step 1
+7D 01 00 00              start sequence 0 from step 0
+F0 58                    LED 58 is driven by sequence 0
+```
+
+The cube confirms each step with `7E` and the start with `7D 20`.
+
+#### Things to watch out for
+
+- Step 7 is followed by step 0. End a shorter sequence with `GOTO`, a jump to the same
+  step stops it at the last brightness.
+- The start does not reset the brightness. The first step should be `SET`, otherwise
+  the sequence continues from the previous value.
+- `INC` and `DEC` make one more change than the given time in ms.
+- An unfinished `7D` or `7E` command consumes the following bytes, even if there is `7F`
+  among them.

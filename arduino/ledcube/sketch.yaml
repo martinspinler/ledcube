@@ -1,0 +1,11 @@
+# Build:          arduino-cli compile arduino/ledcube
+# Build + upload: arduino-cli compile --upload -p /dev/ttyACM0 arduino/ledcube
+default_profile: xiao_rp2040
+
+profiles:
+  xiao_rp2040:
+    notes: Seeed Studio (Seeeduino) XIAO RP2040
+    fqbn: rp2040:rp2040:seeed_xiao_rp2040
+    platforms:
+      - platform: rp2040:rp2040 (6.5.0)
+        platform_index_url: https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
