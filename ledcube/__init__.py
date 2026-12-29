@@ -1,1 +1,1 @@
-from .cube import ArduinoCube, Cube
+from .cube import ArduinoCube, Cube, fade, hold

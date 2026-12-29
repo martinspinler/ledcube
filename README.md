@@ -45,6 +45,68 @@ c.clear()              # turn off the whole cube
   for simulation without the cube.
 - Brightness is 0 to 1. Coordinates out of the cube raise `IndexError`.
 
+## Sequences
+
+A sequence is a short brightness program played by the firmware itself. The computer
+only uploads and starts it. The animation is then smooth, does not load the serial line
+and continues even after the script ends.
+
+There are 16 sequences with 8 steps each. All LEDs assigned to the same sequence have
+the same brightness.
+
+```python
+from ledcube import ArduinoCube, hold, fade
+
+c = ArduinoCube()
+pulse = c.play(0, [hold(0, 0), fade(1, 800), fade(0, 800)])
+c.set(2, 2, 2, pulse)          # LED driven by sequence 0
+```
+
+### `play(seq, steps, loop=True, commit=True)`
+
+Uploads and starts sequence `seq`, returns the value for `set()`.
+
+| Step | Meaning |
+|---|---|
+| `hold(level, time_ms)` | set brightness 0–1 and keep it |
+| `fade(level, time_ms)` | change brightness smoothly to 0–1 |
+
+- The first step must be `hold()`, so the initial brightness is known.
+- There can be 8 steps at most, or 7 with `loop=False`.
+- `loop=False` plays the steps once and keeps the last brightness.
+- Step time is 0–16383 ms.
+- The brightness change per 1 ms is an integer, so `fade()` slightly misses its target:
+  by 1 % of full brightness at most for times up to 1 s, by about 14 % for the longest
+  ones. The next `hold()` corrects it.
+- With `commit=False` the start is postponed to the next call with `commit=True`.
+  This way more sequences start at exactly the same time.
+- A new connection turns off the LEDs, but the sequences keep running in the cube.
+- Invalid range raises `ValueError`. `TimeoutError` is raised when the cube does not
+  confirm a command within 1 s.
+- Only `ArduinoCube` supports sequences, `Cube` does not simulate them.
+
+### Low-level control
+
+`play()` uses the following methods. They are needed directly only for unusual programs,
+such as a jump into the middle of a sequence.
+
+```python
+c.seq_item(0, 0, c.SEQ_SET,  0x0000, 0)     # start from dark
+c.seq_item(0, 1, c.SEQ_INC,  0x0040, 800)   # light up for 800 ms
+c.seq_item(0, 2, c.SEQ_DEC,  0x0040, 800)   # fade out for 800 ms
+c.seq_item(0, 3, c.SEQ_GOTO, 1, 0)          # repeat from step 1
+c.seq_start(0)
+c.set(2, 2, 2, c.seq_value(0))
+```
+
+- `seq_item(seq, step, cmd, value, time_ms)` prepares one step. It does not change
+  the running sequence.
+- `seq_start(seq, step=0, commit=True)` starts the prepared sequence from `step`.
+- `seq_value(seq)` returns the value for `set()`.
+
+Brightness `value` is 0–0xFFFF here. The commands are described in the
+[protocol](#preparing-a-step-7e).
+
 ## Serial protocol
 
 This is for those who want to control the cube without the library. The line runs at
