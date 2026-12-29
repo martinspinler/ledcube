@@ -9,6 +9,7 @@ LED cube firmware and a Python library controlling it over a serial line.
 | `examples/sequences/` | animations played by the firmware |
 | `examples/snake/` | 3D snake game |
 | `examples/dodge/` | game with falling obstacles |
+| `examples/tictactoe/` | 3D tic-tac-toe game |
 
 ## Firmware
 
@@ -71,6 +72,17 @@ python -m examples.dodge
 Dodge the obstacles falling to the bottom layer, the game gets faster over time.
 There is always a way through.
 Without the cube the layers are drawn in the terminal.
+
+### Tic-tac-toe
+
+```sh
+python -m examples.tictactoe               # two players at one keyboard
+python -m examples.tictactoe --computer    # against the computer
+```
+
+Four in a row wins in any direction, even diagonally across the layers. One player
+is steady, the other one is pulsing.
+The layers are also drawn in the terminal, so the cube is not required.
 
 ## Library
 
