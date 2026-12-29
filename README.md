@@ -109,6 +109,15 @@ with Emulator() as emulator:
     print(emulator.state().leds)
 ```
 
+## Tests
+
+The tests check the firmware, the library and the games on the emulator, they take
+about half a minute:
+
+```sh
+python -m unittest
+```
+
 ## Library
 
 The only dependency is `pyserial`.
