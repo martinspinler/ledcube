@@ -53,7 +53,9 @@ by 1/16 of the period. The animation only decides which one belongs to each LED.
 ### Snake
 
 ```sh
-python -m examples.snake
+python -m examples.snake                 # lightning runs through the body from head to tail
+python -m examples.snake --flash wave    # smooth wave instead of the lightning
+python -m examples.snake --flash off     # steady body
 ```
 
 Without the cube it is played in 2D in the terminal (at least 80×24 characters).

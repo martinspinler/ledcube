@@ -51,17 +51,37 @@ class Snake:
     BODY = 0.3
     TAIL = 0.15
 
+    # Light running through the body from head to tail: (level, time_ms)
+    # Neighbouring parts are delayed by 1/16 of the whole time
+    FLASHES = {
+        "lightning": [(0.8, 40), (0.2, 220), (0.2, 860)],
+        "wave": [(0.7, 500), (0.1, 700)],
+        "off": None,
+    }
+
     # Number of update() calls for one move
     CYCLES = 8
 
-    def __init__(self, cube):
+    def __init__(self, cube, flash="lightning"):
         self.cube = cube
         self.dim = cube.dim
         self.last_score = 0
+        self.wave = self.FLASHES[flash]
+        if not isinstance(cube, ledcube.ArduinoCube):
+            self.wave = None    # sequences need the real cube
+        self.body = self.start_flash() if self.wave else [self.BODY]
         self.reset()
+
+    def start_flash(self):
+        """Returns LED values for the body parts, used periodically"""
+        count = self.cube.SEQ_COUNT
+        period = sum(time_ms for _, time_ms in self.wave)
+        return [self.cube.play(i, ledcube.delayed(self.wave, i * period // count), commit=i == count - 1)
+                for i in range(count)]
 
     def reset(self):
         self.cycle = 0
+        self.moves = 0
         self.dir = None
         self.dir_prev = self.FORWARD
         x = self.dim[0] // 2
@@ -73,10 +93,12 @@ class Snake:
         self.draw()
 
     def draw(self):
-        for pt in self.snake[1:-1]:
-            self.cube.set(*pt, self.BODY)
-        self.cube.set(*self.snake[-1], self.TAIL)
         self.cube.set(*self.snake[0], self.HEAD)
+        # Each position keeps its sequence while the snake moves through it
+        for i, pt in enumerate(self.snake[1:], 1):
+            self.cube.set(*pt, self.body[(i - self.moves) % len(self.body)])
+        if not self.wave:
+            self.cube.set(*self.snake[-1], self.TAIL)
 
     def generate_food(self):
         """Place new food, returns False when the cube is full"""
@@ -109,6 +131,7 @@ class Snake:
             return False
 
         self.snake.insert(0, head)
+        self.moves += 1
         if head == self.food:
             if not self.generate_food():
                 return False
@@ -162,12 +185,12 @@ class SnakeWindow:
     FIELD_X = 40
     FIELD_Y = 19
 
-    def __init__(self, stdscr, cube, tr):
+    def __init__(self, stdscr, cube, tr, flash):
         self.stdscr = stdscr
         self.cube = cube
         self.tr = tr
         self.simulator = not isinstance(cube, ledcube.ArduinoCube)
-        self.snake = Snake(cube)
+        self.snake = Snake(cube, flash)
         self.top = []
 
     def run(self):
@@ -250,6 +273,8 @@ class SnakeWindow:
 
 def main():
     parser = argparse.ArgumentParser(prog="python -m examples.snake", description="3D snake")
+    parser.add_argument("--flash", choices=Snake.FLASHES, default="lightning",
+                        help="light running through the body (default: %(default)s)")
     parser.add_argument("--port", default="/dev/ttyACM0")
     i18n.add_argument(parser)
     args = parser.parse_args()
@@ -262,7 +287,7 @@ def main():
         cube = ledcube.Cube((5, 5, 1))
 
     try:
-        curses.wrapper(lambda stdscr: SnakeWindow(stdscr, cube, tr).run())
+        curses.wrapper(lambda stdscr: SnakeWindow(stdscr, cube, tr, args.flash).run())
     except KeyboardInterrupt:
         pass
     finally:
