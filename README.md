@@ -7,6 +7,7 @@ LED cube firmware and a Python library controlling it over a serial line.
 | `arduino/ledcube/` | firmware |
 | `ledcube/` | Python library |
 | `examples/sequences/` | animations played by the firmware |
+| `examples/snake/` | 3D snake game |
 
 ## Firmware
 
@@ -28,6 +29,8 @@ is created by `arduino-cli compile --output-dir build arduino/ledcube`.
 ## Examples
 
 Run them from the repository root, so Python can find the library.
+The games are in English or Czech according to the locale, `--lang en` or `--lang cs`
+overrides it.
 
 ### Animations
 
@@ -46,6 +49,15 @@ python -m examples.sequences rain    # start one and exit, the cube keeps playin
 
 All of them use the same trick. 16 sequences play the same wave, each one delayed
 by 1/16 of the period. The animation only decides which one belongs to each LED.
+
+### Snake
+
+```sh
+python -m examples.snake
+```
+
+Without the cube it is played in 2D in the terminal (at least 80×24 characters).
+The table of the best players is lost at the end of the program.
 
 ## Library
 
