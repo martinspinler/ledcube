@@ -12,7 +12,7 @@ import math
 import random
 import time
 
-from ledcube import ArduinoCube, fade, hold
+from ledcube import ArduinoCube, delayed
 
 
 PHASES = ArduinoCube.SEQ_COUNT
@@ -73,25 +73,6 @@ def heart():
 
 
 EFFECTS = {f.__name__: f for f in (ripple, rain, helix, fireflies, heart)}
-
-
-def delayed(wave, delay):
-    """Steps for play(): periodic wave of (level, time_ms) fades delayed by delay ms"""
-    pos = -delay % sum(time_ms for _, time_ms in wave)
-    i = 0
-    while pos >= wave[i][1]:
-        pos -= wave[i][1]
-        i += 1
-
-    # The sequence starts inside of i-th fade and ends at the same place
-    level, time_ms = wave[i]
-    previous = wave[i - 1][0]
-    first = previous + (level - previous) * pos / time_ms
-    steps = [hold(first, 0), fade(level, time_ms - pos)]
-    steps += [fade(*step) for step in wave[i + 1:] + wave[:i]]
-    if pos:
-        steps.append(fade(first, pos))
-    return steps
 
 
 def show(cube, effect):

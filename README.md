@@ -120,6 +120,23 @@ Uploads and starts sequence `seq`, returns the value for `set()`.
   confirm a command within 1 s.
 - Only `ArduinoCube` supports sequences, `Cube` does not simulate them.
 
+### Moving light: `delayed(wave, delay)`
+
+When more sequences play the same wave and each one is slightly delayed, the light
+seems to move. `delayed()` makes steps for `play()` from a wave defined as a list of
+`(brightness, time in ms)`:
+
+```python
+from ledcube import ArduinoCube, delayed
+
+c = ArduinoCube()
+wave = [(1, 100), (0, 300), (0, 600)]      # light up, fade out, wait
+for i in range(5):                         # light running along one row
+    c.set(i, 0, 0, c.play(i, delayed(wave, i * 100), commit=i == 4))
+```
+
+The wave can have 6 parts at most, the delay needs the remaining two steps.
+
 ### Low-level control
 
 `play()` uses the following methods. They are needed directly only for unusual programs,

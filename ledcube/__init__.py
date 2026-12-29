@@ -1,1 +1,1 @@
-from .cube import ArduinoCube, Cube, fade, hold
+from .cube import ArduinoCube, Cube, delayed, fade, hold

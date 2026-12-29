@@ -14,6 +14,29 @@ def fade(level, time_ms):
     return ("fade", level, time_ms)
 
 
+def delayed(wave, delay):
+    """Steps for ArduinoCube.play(): periodic wave delayed by delay ms
+
+    The wave is a list of (level, time_ms) fades. Sequences with the same wave
+    and different delays make a moving light.
+    """
+    pos = -delay % sum(time_ms for _, time_ms in wave)
+    i = 0
+    while pos >= wave[i][1]:
+        pos -= wave[i][1]
+        i += 1
+
+    # The sequence starts inside of i-th fade and ends at the same place
+    level, time_ms = wave[i]
+    previous = wave[i - 1][0]
+    first = previous + (level - previous) * pos / time_ms
+    steps = [hold(first, 0), fade(level, time_ms - pos)]
+    steps += [fade(*step) for step in wave[i + 1:] + wave[:i]]
+    if pos:
+        steps.append(fade(first, pos))
+    return steps
+
+
 class Cube:
     """Cube state in memory only, usable without hardware"""
 
