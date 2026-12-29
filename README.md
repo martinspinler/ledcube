@@ -1,10 +1,11 @@
 # 5×5×5 LED cube
 
-Firmware for an LED cube controlled over a serial line.
+LED cube firmware and a Python library controlling it over a serial line.
 
 | Path | Content |
 |---|---|
 | `arduino/ledcube/` | firmware |
+| `ledcube/` | Python library |
 
 ## Firmware
 
@@ -22,6 +23,27 @@ to find the real port. Quit all programs using the cube before the upload.
 If the board does not appear as a port, hold the B (BOOT) button and shortly press
 R (RESET). The board connects as a disk, copy the `ledcube.ino.uf2` file to it. The file
 is created by `arduino-cli compile --output-dir build arduino/ledcube`.
+
+## Library
+
+The only dependency is `pyserial`.
+
+```python
+from ledcube import ArduinoCube
+
+c = ArduinoCube()      # 5×5×5 at /dev/ttyACM0, otherwise ArduinoCube(dim, path)
+
+c.on(0, 0, 0)          # turn on one LED
+c.set(1, 2, 3, 0.3)    # 30 % brightness
+c.set(-1, -1, 0, 0.5)  # -1 = all positions on the axis, here the whole layer z = 0
+c.clear()              # turn off the whole cube
+```
+
+- `ArduinoCube` waits until the cube responds (10 s at most, then `TimeoutError`).
+  The cube turns off all LEDs at that moment.
+- `Cube` has the same methods, but it only keeps the state in memory. It is useful
+  for simulation without the cube.
+- Brightness is 0 to 1. Coordinates out of the cube raise `IndexError`.
 
 ## Serial protocol
 
