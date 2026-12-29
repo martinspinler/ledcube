@@ -69,8 +69,9 @@ The table of the best players is lost at the end of the program.
 python -m examples.dodge
 ```
 
-Dodge the obstacles falling to the bottom layer, the game gets faster over time.
-There is always a way through.
+Dodge the obstacles falling to the bottom layer. The blocks get bigger and taller over
+time and the game slowly speeds up. There is always a way through, but do not stay
+at the edge for too long.
 Without the cube the layers are drawn in the terminal.
 
 ### Tic-tac-toe
