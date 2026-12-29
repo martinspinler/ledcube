@@ -6,6 +6,7 @@ LED cube firmware and a Python library controlling it over a serial line.
 |---|---|
 | `arduino/ledcube/` | firmware |
 | `ledcube/` | Python library |
+| `examples/sequences/` | animations played by the firmware |
 
 ## Firmware
 
@@ -23,6 +24,28 @@ to find the real port. Quit all programs using the cube before the upload.
 If the board does not appear as a port, hold the B (BOOT) button and shortly press
 R (RESET). The board connects as a disk, copy the `ledcube.ino.uf2` file to it. The file
 is created by `arduino-cli compile --output-dir build arduino/ledcube`.
+
+## Examples
+
+Run them from the repository root, so Python can find the library.
+
+### Animations
+
+```sh
+python -m examples.sequences         # all animations in a loop, quit with Ctrl+C
+python -m examples.sequences rain    # start one and exit, the cube keeps playing
+```
+
+| Animation | Description |
+|---|---|
+| `ripple` | spheres of light growing from the center |
+| `rain` | falling drops with fading tails |
+| `helix` | ribbon of light winding around the walls of the cube |
+| `fireflies` | fireflies |
+| `heart` | beating heart |
+
+All of them use the same trick. 16 sequences play the same wave, each one delayed
+by 1/16 of the period. The animation only decides which one belongs to each LED.
 
 ## Library
 
