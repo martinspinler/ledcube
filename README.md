@@ -6,6 +6,7 @@ LED cube firmware and a Python library controlling it over a serial line.
 |---|---|
 | `arduino/ledcube/` | firmware |
 | `ledcube/` | Python library |
+| `emulator/` | firmware running on a PC |
 | `examples/sequences/` | animations played by the firmware |
 | `examples/snake/` | 3D snake game |
 | `examples/dodge/` | game with falling obstacles |
@@ -84,6 +85,29 @@ python -m examples.tictactoe --computer    # against the computer
 Four in a row wins in any direction, even diagonally across the layers. One player
 is steady, the other one is pulsing.
 The layers are also drawn in the terminal, so the cube is not required.
+
+## Emulator
+
+Runs the real firmware on a PC, only the serial line is replaced by a pseudo terminal.
+It needs Linux and `g++`. It has no display, it is meant for testing of the protocol
+and programs:
+
+```sh
+python -m emulator                                # prints the port, for example /dev/pts/5
+python -m examples.sequences --port /dev/pts/5    # in another terminal
+```
+
+State of the cube is available from Python:
+
+```python
+from emulator import Emulator
+from ledcube import ArduinoCube
+
+with Emulator() as emulator:
+    c = ArduinoCube(path=emulator.port)
+    c.set(1, 2, 3, 0.5)
+    print(emulator.state().leds)
+```
 
 ## Library
 
